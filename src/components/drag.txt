@@ -1,0 +1,639 @@
+import React, { useState } from "react";
+import {
+  DndContext,
+  closestCenter,
+  useSensor,
+  useSensors,
+  PointerSensor,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+
+type Item = {
+  id: string;
+  name: string;
+  date: string;
+};
+
+function SidebarItem({ id, name, date }: Item) {
+  return (
+    <div
+      className="p-2 mb-2 bg-gray-200 rounded cursor-grab select-none"
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/plain", id);
+      }}
+    >
+      <strong>{name}</strong>
+      <div className="text-xs text-black">{date}</div>
+    </div>
+  );
+}
+
+function SortableDroppedItem({ item }: { item: Item }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="p-2 mb-2 bg-green-200 rounded shadow cursor-move"
+    >
+      <strong>{item.name}</strong>
+      <div className="text-xs text-black">{item.date}</div>
+    </div>
+  );
+}
+
+export default function DragSortable() {
+  
+  const [droppedItems, setDroppedItems] = useState<Item[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const sidebarItems: Item[] = [
+    { id: "item-1", name: "Task A", date: "2025-07-12" },
+    { id: "item-2", name: "Task B", date: "2025-07-13" },
+    { id: "item-3", name: "Task C", date: "2025-07-14" },
+    { id: "item-4", name: "Task D", date: "2025-07-15" },
+  ];
+
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  function handleDropFromSidebar(e: React.DragEvent) {
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/plain");
+    const existing = droppedItems.find((item) => item.id === id);
+    if (existing) return;
+    console.log("render Debug")
+    const item = sidebarItems.find((i) => i.id === id);
+    if (!item) return;
+
+    setDroppedItems((prev) => [...prev, item]);
+  }
+
+  function handleDragOver(e: any) {
+    e.preventDefault();
+  }
+
+  function handleDragStart(event: any) {
+    setActiveId(event.active.id as string);
+  }
+
+  function handleDragEnd(event: any) {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      const oldIndex = droppedItems.findIndex((i) => i.id === active.id);
+      const newIndex = droppedItems.findIndex((i) => i.id === over?.id);
+      setDroppedItems((items) => arrayMove(items, oldIndex, newIndex));
+    }
+    setActiveId(null);
+  }
+
+  return (
+    <div className="flex h-screen">
+      {/* Sidebar */}
+      <div className="w-1/3 p-4 border-r border-gray-300 overflow-y-auto">
+        <h3 className="mb-4 font-bold">Sidebar</h3>
+        {sidebarItems.map((item) => (
+          <SidebarItem key={item.id} {...item} />
+        ))}
+      </div>
+
+      {/* Drop Area */}
+      <div
+        onDrop={handleDropFromSidebar}
+        onDragOver={handleDragOver}
+        className="w-2/3 p-4 bg-gray-50 border-l border-dashed border-gray-400"
+      >
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          modifiers={[restrictToVerticalAxis]}
+        >
+          <SortableContext
+            items={droppedItems.map((item) => item.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {droppedItems.length === 0 ? (
+              <p className="text-gray-400">Drag items here</p>
+            ) : (
+              droppedItems.map((item) => (
+                <SortableDroppedItem key={item.id} item={item} />
+              ))
+            )}
+          </SortableContext>
+        </DndContext>
+      </div>
+    </div>
+  );
+}
+
+
+// import React, { useState, useRef } from "react";
+// import {
+//   DndContext,
+//   useSensor,
+//   useSensors,
+//   PointerSensor,
+//   DragOverlay,
+//   closestCenter,
+// } from "@dnd-kit/core";
+// import {
+//   SortableContext,
+//   arrayMove,
+//   rectSortingStrategy,
+// } from "@dnd-kit/sortable";
+// import type {
+//   DragEndEvent,
+//   DragStartEvent,
+//   DragOverEvent,
+// } from "@dnd-kit/core";
+// import { useSortable } from "@dnd-kit/sortable";
+// import { CSS } from "@dnd-kit/utilities";
+
+// type Item = {
+//   id: string;
+//   name: string;
+//   date: string;
+//   x: number;
+//   y: number;
+// };
+
+// type SidebarItemType = Omit<Item, "x" | "y">;
+
+// function SidebarItem({ id, name, date }: SidebarItemType) {
+//   return (
+//     <div
+//       draggable
+//       onDragStart={(e) => e.dataTransfer.setData("text/plain", id)}
+//       className="p-2 mb-2 bg-gray-200 rounded cursor-grab select-none"
+//     >
+//       <strong>{name}</strong>
+//       <div className="text-xs">{date}</div>
+//     </div>
+//   );
+// }
+
+// export default function FreeDragWithSwap() {
+//   const [droppedItems, setDroppedItems] = useState<Item[]>([]);
+//   const [activeId, setActiveId] = useState<string | null>(null);
+//   const [activeItem, setActiveItem] = useState<Item | null>(null);
+//   const dropZoneRef = useRef<HTMLDivElement>(null);
+
+//   const sidebarItems: SidebarItemType[] = [
+//     { id: "item-1", name: "Task A", date: "2025-07-12" },
+//     { id: "item-2", name: "Task B", date: "2025-07-13" },
+//     { id: "item-3", name: "Task C", date: "2025-07-14" },
+//     { id: "item-4", name: "Task D", date: "2025-07-15" },
+//   ];
+
+//   const sensors = useSensors(useSensor(PointerSensor));
+
+//   // Drop from sidebar
+//   const handleDropFromSidebar = (e: React.DragEvent) => {
+//     e.preventDefault();
+//     const id = e.dataTransfer.getData("text/plain");
+//     if (droppedItems.find((i) => i.id === id)) return;
+
+//     const item = sidebarItems.find((i) => i.id === id);
+//     if (!item || !dropZoneRef.current) return;
+
+//     const rect = dropZoneRef.current.getBoundingClientRect();
+//     const x = e.clientX - rect.left - 60;
+//     const y = e.clientY - rect.top - 20;
+
+//     setDroppedItems((prev) => [...prev, { ...item, x, y }]);
+//   };
+
+//   const handleDragStart = (event: DragStartEvent) => {
+//     setActiveId(event.active.id as string);
+//     const item = droppedItems.find((i) => i.id === event.active.id);
+//     if (item) setActiveItem(item);
+//   };
+
+//   const handleDragOver = (event: DragOverEvent) => {
+//     const { active, over } = event;
+//     if (!over) return;
+
+//     const activeIndex = droppedItems.findIndex((i) => i.id === active.id);
+//     const overIndex = droppedItems.findIndex((i) => i.id === over.id);
+
+//     if (activeIndex !== -1 && overIndex !== -1 && activeIndex !== overIndex) {
+//       setDroppedItems((items) => {
+//         const newItems = arrayMove(items, activeIndex, overIndex);
+//         // Preserve the original positions when swapping
+//         const tempX = newItems[activeIndex].x;
+//         const tempY = newItems[activeIndex].y;
+//         newItems[activeIndex].x = newItems[overIndex].x;
+//         newItems[activeIndex].y = newItems[overIndex].y;
+//         newItems[overIndex].x = tempX;
+//         newItems[overIndex].y = tempY;
+//         return newItems;
+//       });
+//     }
+//   };
+
+//   const handleDragEnd = (event: DragEndEvent) => {
+//     const { active, delta } = event;
+    
+//     // Only update position if we're moving (not swapping)
+//     if ((Math.abs(delta.x) > 5 || Math.abs(delta.y) > 5) && 
+//         droppedItems.some(item => item.id === active.id)) {
+//       const index = droppedItems.findIndex((i) => i.id === active.id);
+//       if (index !== -1) {
+//         setDroppedItems((prev) => {
+//           const newItems = [...prev];
+//           newItems[index] = {
+//             ...newItems[index],
+//             x: newItems[index].x + delta.x,
+//             y: newItems[index].y + delta.y,
+//           };
+//           return newItems;
+//         });
+//       }
+//     }
+
+//     setActiveId(null);
+//     setActiveItem(null);
+//   };
+
+//   return (
+//     <div className="flex h-screen select-none">
+//       {/* Sidebar */}
+//       <div className="w-1/3 p-4 border-r border-gray-300 overflow-y-auto">
+//         <h3 className="mb-4 font-bold">Sidebar</h3>
+//         {sidebarItems.map((item) => (
+//           <SidebarItem key={item.id} {...item} />
+//         ))}
+//       </div>
+
+//       {/* Dropzone */}
+//       <div
+//         ref={dropZoneRef}
+//         onDrop={handleDropFromSidebar}
+//         onDragOver={(e) => e.preventDefault()}
+//         className="relative w-2/3 bg-gray-50 border-l border-dashed border-gray-400"
+//       >
+//         <DndContext
+//           sensors={sensors}
+//           collisionDetection={closestCenter}
+//           onDragStart={handleDragStart}
+//           onDragOver={handleDragOver}
+//           onDragEnd={handleDragEnd}
+//         >
+//           <SortableContext 
+//             items={droppedItems} 
+//             strategy={rectSortingStrategy}
+//           >
+//             {droppedItems.map((item) => (
+//               <SortableItem key={item.id} item={item} />
+//             ))}
+//           </SortableContext>
+          
+//           <DragOverlay>
+//             {activeItem ? (
+//               <div
+//                 style={{
+//                   padding: "8px",
+//                   backgroundColor: "#86efac",
+//                   borderRadius: "6px",
+//                   boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+//                   width: 120,
+//                 }}
+//               >
+//                 <strong>{activeItem.name}</strong>
+//                 <div className="text-xs">{activeItem.date}</div>
+//               </div>
+//             ) : null}
+//           </DragOverlay>
+          
+//           {droppedItems.length === 0 && (
+//             <p className="text-gray-400 p-4">Drag items here from sidebar</p>
+//           )}
+//         </DndContext>
+//       </div>
+//     </div>
+//   );
+// }
+
+// function SortableItem({ item }: { item: Item }) {
+//   const {
+//     attributes,
+//     listeners,
+//     setNodeRef,
+//     transform,
+//     transition,
+//     isDragging,
+//   } = useSortable({ id: item.id });
+
+//   const style = {
+//     transform: CSS.Translate.toString(transform),
+//     transition,
+//     position: "absolute" as const,
+//     left: item.x,
+//     top: item.y,
+//     cursor: "grab",
+//     opacity: isDragging ? 0.5 : 1,
+//     userSelect: "none" as const,
+//     padding: "8px",
+//     backgroundColor: isDragging ? "#86efac" : "#a7f3d0",
+//     borderRadius: "6px",
+//     boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+//     width: 120,
+//     zIndex: isDragging ? 1000 : "auto",
+//   };
+
+//   return (
+//     <div
+//       ref={setNodeRef}
+//       style={style}
+//       {...attributes}
+//       {...listeners}
+//       data-id={item.id}
+//     >
+//       <strong>{item.name}</strong>
+//       <div className="text-xs">{item.date}</div>
+//     </div>
+//   );
+// }
+
+
+
+
+// FreeDragWithSwap.tsx
+import React, { useState, useRef } from "react";
+import {
+  DndContext,
+  useSensor,
+  useSensors,
+  PointerSensor,
+  DragOverlay,
+  closestCenter,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+// Types
+type Item = {
+  id: string;
+  name: string;
+  date: string;
+  x: number;
+  y: number;
+  zIndex: number;
+};
+
+type SidebarItemType = Omit<Item, "x" | "y" | "zIndex">;
+
+const GRID_SIZE = 20;
+
+const snapToGrid = (x: number, y: number) => ({
+  x: Math.round(x / GRID_SIZE) * GRID_SIZE,
+  y: Math.round(y / GRID_SIZE) * GRID_SIZE,
+});
+
+function SidebarItem({ id, name, date }: SidebarItemType) {
+  return (
+    <div
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", id)}
+      className="p-2 mb-2 bg-gray-200 rounded cursor-grab select-none"
+    >
+      <strong>{name}</strong>
+      <div className="text-xs">{date}</div>
+    </div>
+  );
+}
+
+export default function FreeDragWithSwap() {
+  const [droppedItems, setDroppedItems] = useState<Item[]>([]);
+  const [activeItem, setActiveItem] = useState<Item | null>(null);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor));
+
+  const sidebarItems: SidebarItemType[] = [
+    { id: "item-1", name: "Task A", date: "2025-07-12" },
+    { id: "item-2", name: "Task B", date: "2025-07-13" },
+    { id: "item-3", name: "Task C", date: "2025-07-14" },
+    { id: "item-4", name: "Task D", date: "2025-07-15" },
+  ];
+
+  const handleDropFromSidebar = (e: React.DragEvent) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/plain");
+    if (droppedItems.find((i) => i.id === id)) return;
+
+    const item = sidebarItems.find((i) => i.id === id);
+    if (!item || !dropZoneRef.current) return;
+
+    const rect = dropZoneRef.current.getBoundingClientRect();
+    const rawX = e.clientX - rect.left - 120 / 2;
+    const rawY = e.clientY - rect.top - 50 / 2;
+    const { x, y } = snapToGrid(rawX, rawY);
+
+    const maxZIndex = droppedItems.reduce((max, item) => Math.max(max, item.zIndex ?? 0), 0);
+
+    setDroppedItems((prev) => [
+      ...prev,
+      { ...item, x, y, zIndex: maxZIndex + 1 },
+    ]);
+  };
+
+  const handleDragStart = (event: any) => {
+    const item = droppedItems.find((i) => i.id === event.active.id);
+    if (item) setActiveItem(item);
+  };
+
+  const handleDragOver = (event: any) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const activeIndex = droppedItems.findIndex((i) => i.id === active.id);
+    const overIndex = droppedItems.findIndex((i) => i.id === over.id);
+    if (activeIndex === -1 || overIndex === -1) return;
+
+    setDroppedItems((prev) => {
+      const updated = [...prev];
+      const maxZ = Math.max(...updated.map((i) => i.zIndex));
+
+      // Swap X/Y positions
+      const tempX = updated[activeIndex].x;
+      const tempY = updated[activeIndex].y;
+
+      updated[activeIndex].x = updated[overIndex].x;
+      updated[activeIndex].y = updated[overIndex].y;
+
+      updated[overIndex].x = tempX;
+      updated[overIndex].y = tempY;
+
+      // Bring dragged item to top
+      updated[activeIndex].zIndex = maxZ + 1;
+
+      return updated;
+    });
+  };
+
+  const handleDragEnd = (event: any) => {
+    const { active, delta } = event;
+    setActiveItem(null);
+
+    const index = droppedItems.findIndex((i) => i.id === active.id);
+    if (index === -1) return;
+
+    setDroppedItems((prev) => {
+      const updated = [...prev];
+      const movedItem = updated[index];
+      const newX = movedItem.x + delta.x;
+      const newY = movedItem.y + delta.y;
+      const { x, y } = snapToGrid(newX, newY);
+
+      const maxZ = Math.max(...updated.map((i) => i.zIndex));
+
+      updated[index] = { ...movedItem, x, y, zIndex: maxZ + 1 };
+
+      return updated;
+    });
+  };
+
+  return (
+    <div className="flex h-screen select-none">
+      {/* Sidebar */}
+      <div className="w-1/3 p-4 border-r border-gray-300 overflow-y-auto">
+        <h3 className="mb-4 font-bold">Sidebar</h3>
+        {sidebarItems.map((item) => (
+          <SidebarItem key={item.id} {...item} />
+        ))}
+      </div>
+
+      {/* Dropzone */}
+      <div
+        ref={dropZoneRef}
+        onDrop={handleDropFromSidebar}
+        onDragOver={(e) => e.preventDefault()}
+        className="relative w-2/3 bg-gray-50 border-l border-dashed border-gray-400"
+      >
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={droppedItems.map((i) => i.id)} strategy={rectSortingStrategy}>
+            {droppedItems.map((item) => (
+              <SortableItem
+                key={item.id}
+                item={item}
+                setDroppedItems={setDroppedItems}
+                droppedItems={droppedItems}
+              />
+            ))}
+          </SortableContext>
+
+          <DragOverlay>
+            {activeItem && (
+              <div
+                style={{
+                  padding: "8px",
+                  backgroundColor: "#86efac",
+                  borderRadius: "6px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+                  width: 120,
+                }}
+              >
+                <strong>{activeItem.name}</strong>
+                <div className="text-xs">{activeItem.date}</div>
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
+    </div>
+  );
+}
+
+function SortableItem({
+  item,
+  setDroppedItems,
+  droppedItems,
+}: {
+  item: Item;
+  setDroppedItems: React.Dispatch<React.SetStateAction<Item[]>>;
+  droppedItems: Item[];
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    isDragging,
+  } = useSortable({ id: item.id });
+
+  const handleClick = () => {
+    const maxZ = droppedItems.reduce((max, i) => Math.max(max, i.zIndex), 0);
+    setDroppedItems((prev) =>
+      prev.map((i) =>
+        i.id === item.id ? { ...i, zIndex: maxZ + 1 } : i
+      )
+    );
+  };
+
+  const style: React.CSSProperties = {
+    position: "absolute",
+    left: item.x,
+    top: item.y,
+    transform: isDragging ? CSS.Translate.toString(transform) : undefined,
+    transition: isDragging ? "transform 200ms ease" : "none",
+    cursor: "grab",
+    opacity: isDragging ? 0.5 : 1,
+    padding: "8px",
+    backgroundColor: isDragging ? "#86efac" : "#a7f3d0",
+    borderRadius: "6px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+    width: 90,
+    zIndex: item.zIndex,
+    resize: "both",
+    overflow: "auto",
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      onClick={handleClick}
+      {...attributes}
+      {...listeners}
+    >
+      <strong>{item.name}</strong>
+      <div className="text-xs">{item.date}</div>
+    </div>
+  );
+}

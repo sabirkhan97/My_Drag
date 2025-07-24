@@ -1,0 +1,32 @@
+ {
+  "name": "dndnode_0",
+  "type": "sql",
+  "onSuccess": [
+    {
+      "name": "dndnode_1",
+      "type": "javascript",
+      "onSuccess": [],
+      "onFailure": []
+    },
+    {
+      "name": "dndnode_3",
+      "type": "javascript",
+      "onSuccess": [],
+      "onFailure": []
+    },
+    {
+      "name": "dndnode_4",
+      "type": "sql",
+      "onSuccess": [],
+      "onFailure": []
+    }
+  ],
+  "onFailure": [
+    {
+      "name": "dndnode_0",
+      "type": "sql",
+      "onSuccess": [],
+      "onFailure": []
+    }
+  ]
+}
