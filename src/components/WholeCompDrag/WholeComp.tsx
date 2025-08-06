@@ -28,6 +28,8 @@ import { CSS } from "@dnd-kit/utilities";
 import Javascript from "./WholeComp/Javascript";
 import Python from "./WholeComp/Python";
 import Sql from "./WholeComp/Sql";
+import { DiJavascript } from "react-icons/di";
+import { PythonLogo, SqlLogo } from "./Svg/LanguageSvg";
 
 type SidebarItemType = {
   id: string;
@@ -35,9 +37,9 @@ type SidebarItemType = {
   date: string;
 };
 const iconMap: Record<string, React.ReactElement> = {
-  Javascript: <Javascript />,
-  Python: <Python />,
-  Sql: <Sql />,
+  Javascript: <DiJavascript />,
+  Python: <PythonLogo />,
+  Sql: <SqlLogo />,
 };
 
 

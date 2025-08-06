@@ -1,3 +1,5 @@
+import ChartIst from './components/Chart/Chart1/ChartIst'
+import Charts from './components/chatsConfigration/Charts/Charts'
 import Drag from './components/drag/drag'
 import Notepad from './components/notepad/Notepad'
 import Panel from './components/Panel'
@@ -10,13 +12,13 @@ function App() {
 
   return (
     <>
-    {/* <Drag/> */}
+      {/* <Drag/> */}
       {/* <Reactflow/> */}
       {/* <Notepad /> */}
       {/* <WholeComp/> */}
       {/* <Javascript /> */}
-      <DnDFlowWrapper/>
-
+      {/* <DnDFlowWrapper/> */}
+      <Charts />
     </>
   )
 }

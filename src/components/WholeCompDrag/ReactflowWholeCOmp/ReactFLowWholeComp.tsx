@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from 'react';
+import React, { useRef, useCallback, useState, useEffect } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -30,18 +30,29 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
-const edgeTypes = {
-  custom: CustomEdge,
-};
 
-const nodeTypes = {
-  custom: CustomNode,
-};
+
+
+
 
 const initialNodes: Node[] = [];
 
 let id = 0;
 const getId = () => `dndnode_${id++}`;
+interface FlowNode {
+  name: string;
+  type: string;
+  nodeName?: string;
+  description?: string;
+  script?: string;
+  onSuccess: FlowNode[];
+  onFailure: FlowNode[];
+}
+
+
+interface ParentId {
+  parentId: string;
+}
 
 const DnDFlow: React.FC = () => {
   const reactFlowWrapper = useRef<HTMLDivElement | null>(null);
@@ -51,7 +62,26 @@ const DnDFlow: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogInput, setDialogInput] = useState('Yes');
   const [pendingConnection, setPendingConnection] = useState<Connection | Edge | null>(null);
-  const [flowTree, setFlowTree] = useState<any>({});
+  const [flowTree, setFlowTree] = useState<FlowNode | null>(null);
+  const [ParentId, setParentId] = useState<string>('');
+  const [nodeName, setNodeName] = useState("");
+  const [description, setDescription] = useState("");
+  const [script, setScript] = useState("");
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+
+  const [nodesForm, setNodesForm] = useState<
+    { name: string; description: string; script: string }[]
+  >([]);
+
+  const nodeTypes = {
+    custom: (nodeProps: any) => (
+      <CustomNode
+        {...nodeProps}
+        selectedNodeId={selectedNodeId}
+        setSelectedNodeId={setSelectedNodeId}
+      />
+    ),
+  };
 
   const getNodeType = (node: Node): string => {
     if (node.data.label && typeof node.data.label === 'object') {
@@ -62,24 +92,77 @@ const DnDFlow: React.FC = () => {
     return 'unknown';
   };
 
-  const findNodeByName = (tree: any, name: string): any => {
-    if (!tree) return null;
-    if (tree.name === name) return tree;
-    let found = null;
-    if (tree.onSuccess) {
-      for (const branch of tree.onSuccess) {
-        found = findNodeByName(branch, name);
-        if (found) return found;
-      }
+  function findNodeByName(node: FlowNode, targetName: string): FlowNode | null {
+    if (node.name === targetName) return node;
+
+    for (const child of node.onSuccess) {
+      const found = findNodeByName(child, targetName);
+      if (found) return found;
     }
-    if (tree.onFailure) {
-      for (const branch of tree.onFailure) {
-        found = findNodeByName(branch, name);
-        if (found) return found;
-      }
+
+    for (const child of node.onFailure) {
+      const found = findNodeByName(child, targetName);
+      if (found) return found;
     }
-    return found;
+
+    return null;
+  }
+
+
+
+  const onEdgeLabelClick = (edgeId: string) => {
+    const edge = edges.find((e) => e.id === edgeId);
+    if (!edge) return;
+
+    setPendingConnection(edge);
+    setDialogInput('yes');
+    setDialogOpen(true);
   };
+
+
+  const edgeTypes = {
+    custom: (props: any) => <CustomEdge {...props} onLabelClick={onEdgeLabelClick} onEdgeRemove={onEdgeRemove} />,
+  };
+
+
+  const handleChildClick = (id: string) => {
+    setParentId(id);
+    console.log('Clicked from child with parentId:', id);
+    alert(`Clicked from child with parentId: ${id}`);
+  };
+  const [pendingFormData, setPendingFormData] = useState<null | {
+    name: string;
+    description: string;
+    script: string;
+    parentId: string;
+  }>(null);
+
+
+  useEffect(() => {
+    if (pendingFormData && flowTree) {
+      const { name, description, script, parentId } = pendingFormData;
+
+      const updatedTree = JSON.parse(JSON.stringify(flowTree));
+      const targetNode = findNodeByName(updatedTree, parentId);
+
+      if (!targetNode) {
+        console.warn(`❌ Node with id '${parentId}' not found in flowTree`);
+        return;
+      }
+
+
+      targetNode.nodeName = name;
+      targetNode.description = description;
+      targetNode.script = script;
+
+      setFlowTree(updatedTree);
+      setPendingFormData(null);
+      console.log("✅ Updated node in flowTree via useEffect:", targetNode);
+    }
+  }, [flowTree, pendingFormData]);
+
+
+
 
   const mergeBranch = (parent: any, label: 'onSuccess' | 'onFailure', newNode: any): void => {
     if (!parent[label]) {
@@ -104,33 +187,59 @@ const DnDFlow: React.FC = () => {
   };
 
   const onConnect: OnConnect = useCallback((params: Edge | Connection) => {
+    if (params.source === params.target) {
+      // alert("Cannot connect node to itself.");
+      return
+    }
     setPendingConnection(params);
     setDialogInput('Yes');
     setDialogOpen(true);
   }, []);
 
-  const handleConfirmConnection = () => {
+  const handleConfirmConnection = (labelInputOverride?: string) => {
+    const labelInput = (labelInputOverride ?? dialogInput).trim().toLowerCase();
+
     if (!pendingConnection) return;
 
-    const labelInput = dialogInput.trim().toLowerCase();
     if (labelInput !== 'yes' && labelInput !== 'no') {
       alert('Please enter "Yes" or "No"');
       return;
     }
 
-    setEdges((eds) =>
-      addEdge(
-        {
-          ...pendingConnection,
-          type: 'custom',
-          data: { label: labelInput },
-        },
-        eds
-      )
-    );
+    if ('id' in pendingConnection && edges.find(e => e.id === pendingConnection.id)) {
+      setEdges((eds) =>
+        eds.map((edge) => {
+          if (edge.id === pendingConnection.id) {
+            return {
+              ...edge,
+              data: {
+                ...edge.data,
+                label: labelInput,
+              },
+            };
+          }
+          return edge;
+        })
+      );
+    } else {
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...pendingConnection,
+            type: 'custom',
+            data: {
+              label: labelInput,
+              onEdgeLabelClick,
+            },
+          },
+          eds
+        )
+      );
+    }
 
-    const sourceNode = nodes.find((n) => n.id === pendingConnection.source);
-    const targetNode = nodes.find((n) => n.id === pendingConnection.target);
+
+    const targetNode = nodes.find((n) => n.id === pendingConnection.source);
+    const sourceNode = nodes.find((n) => n.id === pendingConnection.target);
     if (!sourceNode || !targetNode) return;
 
     const sourceName = sourceNode.id;
@@ -138,39 +247,77 @@ const DnDFlow: React.FC = () => {
     const targetName = targetNode.id;
     const targetType = getNodeType(targetNode);
 
-    const newBranch = {
-      name: targetName,
-      type: targetType,
-      onSuccess: [],
-      onFailure: [],
-    };
 
-    setFlowTree((prevTree: any) => {
-      if (!prevTree || Object.keys(prevTree).length === 0) {
+    setFlowTree((prevTree) => {
+      const newBranch: FlowNode = {
+        name: targetName,
+        type: targetType,
+        nodeName: nodeName || targetName,
+        description: description || '',
+        script: script || '',
+        onSuccess: [],
+        onFailure: [],
+      };
+
+
+      if (!prevTree) {
+        // Tree is empty — create root with correct branch
         return {
           name: sourceName,
           type: sourceType,
+          nodeName: sourceName,
+          description: 'This is a custom node',
+          script: 'console.log("Hello World")',
           onSuccess: labelInput === 'yes' ? [newBranch] : [],
           onFailure: labelInput === 'no' ? [newBranch] : [],
         };
       }
 
-      const updatedTree = JSON.parse(JSON.stringify(prevTree));
-      const parent = findNodeByName(updatedTree, sourceName);
-      if (parent) {
-        mergeBranch(parent, labelInput === 'yes' ? 'onSuccess' : 'onFailure', newBranch);
-      } else {
-        console.warn(`Parent node ${sourceName} not found in flow tree`);
-        updatedTree.onSuccess = updatedTree.onSuccess || [];
-        updatedTree.onFailure = updatedTree.onFailure || [];
-        updatedTree[labelInput === 'yes' ? 'onSuccess' : 'onFailure'].push(newBranch);
+      // Clone tree to avoid mutation
+      const newTree = JSON.parse(JSON.stringify(prevTree)) as FlowNode;
+
+      console.log(newTree, "New Tree")
+      let sourceNodeInTree = findNodeByName(newTree, sourceName);
+
+      if (!sourceNodeInTree) {
+        // Source node not in tree yet — add it manually under root
+        const fallbackRoot: FlowNode = {
+          name: sourceName,
+          type: sourceType,
+          nodeName: sourceName,
+          description: 'This is a custom node',
+          script: 'Script',
+          onSuccess: labelInput === 'yes' ? [newBranch] : [],
+          onFailure: labelInput === 'no' ? [newBranch] : [],
+        };
+
+        mergeBranch(newTree, 'onSuccess', fallbackRoot);
+        return newTree;
       }
-      return updatedTree;
+
+      if (labelInput === 'yes') {
+        sourceNodeInTree.onSuccess.push(newBranch);
+      } else {
+        sourceNodeInTree.onFailure.push(newBranch);
+      }
+
+      return newTree;
     });
+
 
     setPendingConnection(null);
     setDialogOpen(false);
   };
+
+  const onRemoveNode = useCallback((nodeId: string) => {
+    setNodes((nds) => nds.filter((node) => node.id !== nodeId));
+    setEdges((eds) => eds.filter((edge) => edge.source !== nodeId && edge.target !== nodeId));
+  }, []);
+
+  const onEdgeRemove = useCallback((id: string) => {
+    setEdges((eds) => eds.filter((e) => e.id !== id));
+  }, []);
+
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -189,32 +336,71 @@ const DnDFlow: React.FC = () => {
         y: event.clientY,
       });
 
+      const newNodeId = getId();
       let component: React.ReactNode;
       switch (label) {
         case 'javascript':
-          component = <Javascript />;
+          component = <Javascript
+            setNodeNameParent={setNodeName}
+            setDescriptionParent={setDescription}
+            setScriptParent={setScript}
+            setNodesFormParent={setNodesForm}
+            hanldePutFormValue={hanldePutFormValue}
+            parentId={newNodeId}
+            onChildClick={handleChildClick}
+          />;
+          ;
           break;
         case 'python':
-          component = <Python />;
+          component = <Python
+            parentId={newNodeId}
+            onChildClick={handleChildClick}
+            hanldePutFormValue={hanldePutFormValue}
+          />;
           break;
         case 'sql':
-          component = <Sql />;
+          component = <Sql parentId={newNodeId}
+            onChildClick={handleChildClick}
+            hanldePutFormValue={hanldePutFormValue} />;
           break;
         default:
           return;
       }
 
       const newNode: Node = {
-        id: getId(),
+        id: newNodeId,
         type: 'custom',
         position,
-        data: { label: component },
+        data: {
+          label: component,
+          onRemove: onRemoveNode
+        },
       };
 
       setNodes((nds) => nds.concat(newNode));
     },
     [screenToFlowPosition, setNodes]
   );
+
+
+  const hanldePutFormValue = ({
+    name,
+    description,
+    script,
+    parentId,
+  }: {
+    name: string;
+    description: string;
+    script: string;
+    parentId: string;
+  }) => {
+    setPendingFormData({ name, description, script, parentId });
+  };
+
+
+
+
+
 
   const handleExportButton = () => {
     console.log('Full flowTree JSON:', JSON.stringify(flowTree, null, 2));
@@ -252,19 +438,18 @@ const DnDFlow: React.FC = () => {
         </div>
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Enter Yes or No</DialogTitle>
-          </DialogHeader>
-          <Input
-            value={dialogInput}
-            onChange={(e) => setDialogInput(e.target.value)}
-            placeholder="Yes or No"
-          />
-          <DialogFooter>
-            <Button onClick={handleConfirmConnection}>Confirm</Button>
-          </DialogFooter>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen} >
+        <DialogContent className='flex w-auto'>
+
+          <Button onClick={() => handleConfirmConnection('yes')}>
+            On Success
+          </Button>
+
+          <Button onClick={() => handleConfirmConnection('no')}>
+            On Failure
+          </Button>
+
+
         </DialogContent>
       </Dialog>
     </>
@@ -280,3 +465,7 @@ const DnDFlowWrapper: React.FC = () => (
 );
 
 export default DnDFlowWrapper;
+
+
+
+

@@ -1,0 +1,53 @@
+<Chart
+  title="Weekly Visitors"
+  tooltip={{ trigger: 'axis' }}            
+  legend={['Visitors']}               
+  xData={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}  
+  seriesType="line"                
+  seriesName="Visitors"                  
+  seriesData={[820, 932, 901, 934, 1290, 1330, 1320]} 
+  xAxisType="category"                     
+  yAxisType="value"                         
+  xAxisName="Day"
+  yAxisName="Visitors"
+  color="#5470C6"                           
+  smooth={true}                            
+  boundaryGap={false}                       
+  area={false}                              
+  toolbox={{                                
+    feature: {
+      saveAsImage: {}
+    }
+  }}
+  grid={{                                  
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  }}
+/>
+
+
+
+
+
+
+  style: { 
+    fill: '#333',
+    width: 220,
+    overflow: 'break',
+    text: 'xAxis represents temperature in °C, yAxis represents altitude in km, An image watermark in the upper right, This text block can be placed in any place',
+    font: '14px Microsoft YaHei'
+  }      
+
+  grid={{
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  }}
+  toolbox={{
+    feature: {
+      saveAsImage: {}
+    }
+  }}

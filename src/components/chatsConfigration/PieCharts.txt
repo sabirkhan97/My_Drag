@@ -1,0 +1,27 @@
+<Chart
+  title="Sales by Category"
+  tooltip={{ trigger: 'item' }}
+  legend={['Direct', 'Email', 'Affiliate', 'Video Ads', 'Search']}
+  seriesType="pie"
+  seriesName="Sales"
+  seriesData={[
+    { value: 335, name: 'Direct' },
+    { value: 310, name: 'Email' },
+    { value: 234, name: 'Affiliate' },
+    { value: 135, name: 'Video Ads' },
+    { value: 1548, name: 'Search' }
+  ]}
+  radius={['40%', '70%']}
+  center={['50%', '50%']}
+  color={['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE']}
+  labelShow={true}
+  labelFormatter="{b}: {d}%"
+  toolbox={{
+    feature: {
+      saveAsImage: {}
+    }
+  }}
+  legendOrient="vertical"
+  legendLeft="left"
+  animation={true}
+/>

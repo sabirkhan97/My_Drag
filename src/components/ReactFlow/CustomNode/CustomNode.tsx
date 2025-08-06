@@ -27,6 +27,7 @@ const CustomNode = ({
 }) => {
   const [currentShape, setCurrentShape] = useState<NodeShape>('rectangle');
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [backgroundColor, setBackgroundColor] = useState("")
   const nodeRef = useRef<HTMLDivElement>(null);
 
   const getShapeStyle = () => {
@@ -40,7 +41,7 @@ const CustomNode = ({
         };
       case 'square':
         return { borderRadius: '0%' };
-      default: 
+      default:
         return { borderRadius: '6px' };
     }
   };
@@ -48,7 +49,7 @@ const CustomNode = ({
   const handleShapeChange = (shape: NodeShape) => {
     setCurrentShape(shape);
     data.onChangeShape?.(id, shape);
-    setDropdownOpen(false); 
+    setDropdownOpen(false);
   };
 
   const handleDoubleClick = (e: React.MouseEvent) => {
@@ -56,6 +57,7 @@ const CustomNode = ({
       setDropdownOpen((open) => !open);
     }
   };
+
 
   return (
     <div
@@ -65,8 +67,11 @@ const CustomNode = ({
       style={{
         resize: 'both',
         overflow: 'hidden',
+        backgroundColor: backgroundColor,
         ...getShapeStyle(),
       }}
+
+      
     >
       <Handle type="target" position={Position.Top} className="!bg-gray-400" />
 

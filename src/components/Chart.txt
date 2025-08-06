@@ -1,0 +1,88 @@
+<Chart
+  xData={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+  seriesData={[150, 230, 224, 218, 135, 147, 260]}
+  seriesType="bar"
+  title="Weekly Performance"
+  isAreaChart={true}
+  
+/>
+
+
+<Chart
+  title="Stacked Line"
+  xData={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+  series={[
+    { name: 'Email', data: [120, 132, 101, 134, 90, 230, 210] },
+    { name: 'Union Ads', data: [220, 182, 191, 234, 290, 330, 310] },
+    { name: 'Video Ads', data: [150, 232, 201, 154, 190, 330, 410] },
+    { name: 'Direct', data: [320, 332, 301, 334, 390, 330, 320] },
+    { name: 'Search Engine', data: [820, 932, 901, 934, 1290, 1330, 1320] }
+  ]}
+  stack="Total"
+  showArea={false}
+  showLegend={true}
+/>
+
+
+<Chart
+  title="Step Line"
+  xData={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+  series={[
+    {
+      name: 'Step Start',
+      step: 'start',
+      data: [120, 132, 101, 134, 90, 230, 210]
+    },
+    {
+      name: 'Step Middle',
+      step: 'middle',
+      data: [220, 282, 201, 234, 290, 430, 410]
+    },
+    {
+      name: 'Step End',
+      step: 'end',
+      data: [450, 432, 401, 454, 590, 530, 510]
+    }
+  ]}
+  showLegend
+/>
+
+
+<Chart
+  data={[
+    [10, 40],
+    [50, 100],
+    [40, 20]
+  ]}
+  seriesType="line"
+/>
+
+
+<Chart
+  seriesName="Altitude (km) vs. temperature (°C)"
+  yAxisData={['0', '10', '20', '30', '40', '50', '60', '70', '80']}
+  seriesData={[15, -50, -56.5, -46.5, -22.1, -2.5, -27.7, -55.7, -76.5]}
+  xAxisLabel="{value} °C"
+  tooltipFormatter="Temperature : <br/>{b}km : {c}°C"
+/>
+
+
+
+
+const option = {
+  title: props.title ? { text: props.title } : undefined,
+  xAxis: {
+    type: 'category',
+    data: props.xData
+  },
+  yAxis: {
+    type: props.yType || 'value'
+  },
+  series: [
+    {
+      data: props.seriesData,
+      type: props.seriesType || 'line'
+    }
+  ],
+  ...(props.extraOptions || {})
+};

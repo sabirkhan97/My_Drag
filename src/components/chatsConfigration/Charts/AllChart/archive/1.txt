@@ -1,0 +1,498 @@
+import React from 'react';
+import ReactECharts from 'echarts-for-react';
+import type {
+  BarSeriesOption,
+  LineSeriesOption,
+  PieSeriesOption,
+  ScatterSeriesOption,
+  XAXisComponentOption,
+  YAXisComponentOption,
+  LegendComponentOption,
+  TitleComponentOption,
+  TooltipComponentOption,
+  GridComponentOption
+} from 'echarts';
+
+interface BaseChartProps {
+  /** Chart title */
+  titleText?: string;
+  /** Chart subtitle */
+  subTextTitle?: string;
+  /** Title styling options */
+  titleStyle?: TitleComponentOption['textStyle'];
+  /** Position of the title */
+  titlePosition?: 'left' | 'center' | 'right';
+  /** Tooltip configuration */
+  tooltip?: TooltipComponentOption['trigger'];
+  /** Custom tooltip formatter */
+  tooltipFormatter?: string | ((params: any) => string);
+  /** Tooltip position */
+  tooltipPosition?: 'inside' | 'top' | 'left' | 'right' | 'bottom' | [number, number];
+  /** Legend configuration */
+  legend?: LegendComponentOption['data'];
+  /** Legend position */
+  legendPosition?: 'top' | 'bottom' | 'left' | 'right';
+  /** Legend orientation */
+  legendOrient?: 'horizontal' | 'vertical';
+  /** Grid configuration */
+  grid?: Partial<GridComponentOption>;
+  /** Chart width */
+  width?: string | number;
+  /** Chart height */
+  height?: string | number;
+  /** Custom style for the chart container */
+  style?: React.CSSProperties;
+  /** Theme to use */
+  theme?: 'light' | 'dark' | string;
+  /** Whether to show loading state */
+  loading?: boolean;
+  /** Loading options */
+  loadingOptions?: object;
+  /** Event handlers */
+  onEvents?: Record<string, (params?: any) => void>;
+  /** Animation configuration */
+  animation?: boolean;
+  /** Animation duration */
+  animationDuration?: number;
+  /** Animation easing */
+  animationEasing?: string;
+}
+
+interface LineChartProps extends BaseChartProps {
+  type: 'line' | 'scatter' | 'effectScatter';
+  /** X-axis data */
+  xAxis?: (string | number)[];
+  /** Y-axis data */
+  yAxis?: (string | number)[];
+  /** Series names */
+  seriesName?: string[];
+  /** Series types */
+  seriesType?: ('line' | 'scatter' | 'effectScatter')[];
+  /** Series data */
+  seriesData?: (string | number)[] | (string | number)[][];
+  /** Whether to smooth lines */
+  seriesSmooth?: boolean[];
+  /** Line styles */
+  seriesLineStyle?: {
+    width?: number;
+    color?: string;
+    type?: 'solid' | 'dashed' | 'dotted';
+    opacity?: number;
+  }[];
+  /** Item styles */
+  seriesItemStyle?: {
+    color?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    opacity?: number;
+  }[];
+  /** Symbol for points */
+  seriesSymbol?: string[];
+  /** Symbol size */
+  seriesSymbolSize?: number[];
+  /** Area style */
+  seriesAreaStyle?: {
+    color?: string;
+    opacity?: number;
+  }[];
+  /** Stack configuration */
+  stack?: string[];
+  /** X-axis configuration */
+  xAxisConfig?: Partial<XAXisComponentOption>;
+  /** Y-axis configuration */
+  yAxisConfig?: Partial<YAXisComponentOption>;
+  /** Whether to show data zoom */
+  dataZoom?: boolean | 'slider' | 'inside';
+}
+
+interface PieChartProps extends BaseChartProps {
+  type: 'pie' | 'doughnut';
+  /** Series names */
+  seriesName?: string[];
+  /** Series data */
+  seriesData?: { name: string; value: number }[] | (string | number)[][];
+  /** Radius of the pie */
+  radius?: [string | number, string | number];
+  /** Center position */
+  center?: [string | number, string | number];
+  /** Whether to show as rose chart */
+  roseType?: 'radius' | 'area' | false;
+  /** Label configuration */
+  label?: {
+    show?: boolean;
+    position?: 'inside' | 'outside' | 'center';
+    formatter?: string | ((params: any) => string);
+    color?: string;
+    fontSize?: number;
+  };
+  /** Label line configuration */
+  labelLine?: {
+    show?: boolean;
+    length?: number;
+    length2?: number;
+    smooth?: boolean;
+  };
+  /** Item style */
+  itemStyle?: {
+    color?: string | string[];
+    borderColor?: string;
+    borderWidth?: number;
+    borderRadius?: number;
+  };
+  /** Emphasis style */
+  emphasis?: {
+    scale?: boolean;
+    scaleSize?: number;
+    label?: {
+      show?: boolean;
+      fontSize?: number;
+      fontWeight?: string | number;
+    };
+    itemStyle?: {
+      shadowBlur?: number;
+      shadowOffsetX?: number;
+      shadowColor?: string;
+    };
+  };
+}
+
+interface BarChartProps extends BaseChartProps {
+  type: 'bar' | 'pictorialBar' | 'horizontalBar';
+  /** X-axis data */
+  xAxis?: (string | number)[];
+  /** Y-axis data */
+  yAxis?: (string | number)[];
+  /** Series names */
+  seriesName?: string[];
+  /** Series data */
+  seriesData?: (string | number)[] | (string | number)[][];
+  /** Bar width */
+  barWidth?: number | string;
+  /** Bar category gap */
+  barCategoryGap?: number | string;
+  /** Bar gap */
+  barGap?: number | string;
+  /** Bar max width */
+  barMaxWidth?: number | string;
+  /** Bar min height */
+  barMinHeight?: number;
+  /** Item styles */
+  itemStyle?: {
+    color?: string | string[];
+    borderColor?: string;
+    borderWidth?: number;
+    borderRadius?: number | [number, number, number, number];
+    opacity?: number;
+  }[];
+  /** Label configuration */
+  label?: {
+    show?: boolean;
+    position?: 'top' | 'bottom' | 'left' | 'right' | 'inside' | 'insideLeft' | 'insideRight' | 'insideTop' | 'insideBottom' | 'insideTopLeft' | 'insideBottomLeft' | 'insideTopRight' | 'insideBottomRight';
+    formatter?: string | ((params: any) => string);
+    color?: string;
+    fontSize?: number;
+    rotate?: number;
+  };
+  /** Stack configuration */
+  stack?: string | string[];
+  /** Axis pointer type */
+  axisPointer?: 'line' | 'shadow' | 'none' | 'cross';
+  /** X-axis configuration */
+  xAxisConfig?: Partial<XAXisComponentOption>;
+  /** Y-axis configuration */
+  yAxisConfig?: Partial<YAXisComponentOption>;
+  /** Whether to show data zoom */
+  dataZoom?: boolean | 'slider' | 'inside';
+}
+
+type ChartProps = LineChartProps | BarChartProps | PieChartProps;
+
+const AllCharts: React.FC<ChartProps> = (props) => {
+  const {
+    width = '100%',
+    height = 400,
+    style,
+    theme,
+    loading,
+    loadingOptions,
+    onEvents,
+    animation = true,
+    animationDuration = 1000,
+    animationEasing = 'cubicOut',
+    titleText,
+    subTextTitle,
+    titleStyle,
+    titlePosition = 'center',
+    tooltip = 'axis',
+    tooltipFormatter,
+    tooltipPosition,
+    legend,
+    legendPosition = 'top',
+    legendOrient = 'horizontal',
+    grid = {},
+  } = props;
+
+  let option: any = {
+    title: {
+      text: titleText,
+      subtext: subTextTitle,
+      left: titlePosition,
+      textStyle: titleStyle,
+    },
+    tooltip: {
+      trigger: tooltip,
+      formatter: tooltipFormatter,
+      position: tooltipPosition,
+    },
+    legend: {
+      data: legend,
+      orient: legendOrient,
+      top: legendPosition === 'top' ? 0 : undefined,
+      bottom: legendPosition === 'bottom' ? 0 : undefined,
+      left: legendPosition === 'left' ? 0 : undefined,
+      right: legendPosition === 'right' ? 0 : undefined,
+    },
+    grid: {
+      ...grid,
+      containLabel: true,
+    },
+    animation,
+    animationDuration,
+    animationEasing,
+  };
+
+  if (props.type === 'line' || props.type === 'effectScatter' || props.type === 'scatter') {
+    const {
+      xAxis = [],
+      yAxis = [],
+      seriesName = [],
+      seriesType = [],
+      seriesData = [],
+      seriesSmooth = [],
+      seriesLineStyle = [],
+      seriesItemStyle = [],
+      seriesSymbol = [],
+      seriesSymbolSize = [],
+      seriesAreaStyle = [],
+      stack = [],
+      xAxisConfig = {},
+      yAxisConfig = {},
+      dataZoom,
+    } = props;
+
+    const series = seriesName.map((name, i) => {
+      const data = Array.isArray(seriesData[0])
+        ? (seriesData as (string[] | number[])[])[i] ?? []
+        : (seriesData as (string[] | number[])) ?? [];
+
+      return {
+        name,
+        type: seriesType[i] || props.type,
+        data,
+        smooth: seriesSmooth[i] || false,
+        lineStyle: seriesLineStyle[i],
+        itemStyle: seriesItemStyle[i],
+        symbol: seriesSymbol[i],
+        symbolSize: seriesSymbolSize[i],
+        areaStyle: seriesAreaStyle[i],
+        stack: stack[i],
+      };
+    });
+
+    option = {
+      ...option,
+      xAxis: {
+        type: 'category',
+        data: xAxis,
+        ...xAxisConfig,
+      },
+      yAxis: {
+        type: 'value',
+        data: yAxis,
+        ...yAxisConfig,
+      },
+      series,
+    };
+
+    if (dataZoom) {
+      option.dataZoom = dataZoom === true ? [
+        {
+          type: 'slider',
+          show: true,
+          xAxisIndex: [0],
+        },
+        {
+          type: 'inside',
+          xAxisIndex: [0],
+        }
+      ] : {
+        type: dataZoom,
+      };
+    }
+  } else if (props.type === 'bar' || props.type === 'pictorialBar' || props.type === 'horizontalBar') {
+    const {
+      xAxis = [],
+      yAxis = [],
+      seriesName = [],
+      seriesData = [],
+      barWidth,
+      barCategoryGap,
+      barGap,
+      barMaxWidth,
+      barMinHeight,
+      itemStyle = [],
+      label,
+      stack,
+      axisPointer = 'shadow',
+      xAxisConfig = {},
+      yAxisConfig = {},
+      dataZoom,
+    } = props;
+
+    const isHorizontal = props.type === 'horizontalBar';
+    const isNested = Array.isArray(seriesData[0]);
+
+    const series = seriesName.map((name, i) => {
+      const rawData = isNested
+        ? (seriesData as (string[] | number[])[])[i] ?? []
+        : (seriesData as (string[] | number[])) ?? [];
+
+      const data = rawData.map((v) => (typeof v === 'string' ? Number(v) || 0 : v));
+
+      return {
+        name,
+        type: isHorizontal ? 'bar' : props.type,
+        data,
+        barWidth,
+        barCategoryGap,
+        barGap,
+        barMaxWidth,
+        barMinHeight,
+        itemStyle: itemStyle[i],
+        label,
+        stack: stack ? (Array.isArray(stack) ? stack[i] : stack) : undefined,
+      };
+    });
+
+    option = {
+      ...option,
+      tooltip: {
+        ...option.tooltip,
+        axisPointer: {
+          type: axisPointer,
+        },
+      },
+      [isHorizontal ? 'yAxis' : 'xAxis']: {
+        type: 'category',
+        data: xAxis,
+        ...(isHorizontal ? yAxisConfig : xAxisConfig),
+      },
+      [isHorizontal ? 'xAxis' : 'yAxis']: {
+        type: 'value',
+        data: yAxis,
+        ...(isHorizontal ? xAxisConfig : yAxisConfig),
+      },
+      series,
+    };
+
+    if (dataZoom) {
+      option.dataZoom = dataZoom === true ? [
+        {
+          type: 'slider',
+          show: true,
+          [isHorizontal ? 'yAxisIndex' : 'xAxisIndex']: [0],
+        },
+        {
+          type: 'inside',
+          [isHorizontal ? 'yAxisIndex' : 'xAxisIndex']: [0],
+        }
+      ] : {
+        type: dataZoom,
+      };
+    }
+  } else if (props.type === 'pie' || props.type === 'doughnut') {
+    const {
+      seriesName = [],
+      seriesData = [],
+      radius = props.type === 'doughnut' ? ['40%', '70%'] : '50%',
+      center = ['50%', '50%'],
+      roseType = false,
+      label = {},
+      labelLine = {},
+      itemStyle,
+      emphasis = {},
+    } = props;
+
+    const data = Array.isArray(seriesData[0])
+      ? (seriesData as any[]).map((item, i) => ({
+          name: seriesName[i] || `Category ${i + 1}`,
+          value: typeof item === 'string' ? Number(item) || 0 : item,
+        }))
+      : (seriesData as { name: string; value: number }[]);
+
+    option = {
+      ...option,
+      series: [
+        {
+          type: 'pie',
+          radius,
+          center,
+          roseType,
+          data,
+          label: {
+            show: label.show !== false,
+            position: label.position || 'outside',
+            formatter: label.formatter,
+            color: label.color,
+            fontSize: label.fontSize,
+            ...label,
+          },
+          labelLine: {
+            show: labelLine.show !== false,
+            length: labelLine.length,
+            length2: labelLine.length2,
+            smooth: labelLine.smooth,
+            ...labelLine,
+          },
+          itemStyle: {
+            borderRadius: itemStyle?.borderRadius,
+            borderColor: itemStyle?.borderColor,
+            borderWidth: itemStyle?.borderWidth,
+            color: itemStyle?.color,
+            ...itemStyle,
+          },
+          emphasis: {
+            scale: emphasis.scale !== false,
+            scaleSize: emphasis.scaleSize || 5,
+            label: {
+              show: emphasis.label?.show !== false,
+              fontSize: emphasis.label?.fontSize || 12,
+              fontWeight: emphasis.label?.fontWeight || 'bold',
+              ...emphasis.label,
+            },
+            itemStyle: {
+              shadowBlur: emphasis.itemStyle?.shadowBlur || 10,
+              shadowOffsetX: emphasis.itemStyle?.shadowOffsetX || 0,
+              shadowColor: emphasis.itemStyle?.shadowColor || 'rgba(0, 0, 0, 0.5)',
+              ...emphasis.itemStyle,
+            },
+            ...emphasis,
+          },
+        },
+      ],
+    };
+  }
+
+  return (
+    <ReactECharts
+      option={option}
+      style={{ width, height, ...style }}
+      theme={theme}
+      showLoading={loading}
+      loadingOption={loadingOptions}
+      onEvents={onEvents}
+    />
+  );
+};
+
+export default AllCharts;
